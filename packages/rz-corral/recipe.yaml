@@ -10,9 +10,13 @@ package:
 source:
   url: https://github.com/hudson-trading/corral/archive/${{ commit }}.tar.gz
   sha256: e996d223d48cc2110ee113a1f4d5642d2ba52d2fd07b487dbdbc1b21d6d01057
+  # corral keeps its current executor in a thread_local by default, which reads a register PROS doesn't set up per
+  # task. The target defines CORRAL_THREAD_LOCAL=static instead, so users don't have to.
+  patches:
+    - no-thread-local.patch
 
 build:
-  number: 0
+  number: 1
   noarch: generic
   script:
     - cmake -S . -B build -G Ninja -DCMAKE_INSTALL_PREFIX="$PREFIX" -DSKIP_TESTS=ON

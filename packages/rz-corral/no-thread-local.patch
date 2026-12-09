@@ -1,0 +1,10 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -34,6 +34,7 @@
+   corral INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+                    $<INSTALL_INTERFACE:include>
+ )
++target_compile_definitions(corral INTERFACE CORRAL_THREAD_LOCAL=static)
+ 
+ option(SKIP_TESTS "Do not build corral unit tests.")
+ if(NOT ${SKIP_TESTS})
