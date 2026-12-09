@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 4.0)
+project(test CXX)
+find_package(Au REQUIRED)
+add_executable(test main.cpp)
+target_compile_features(test PRIVATE cxx_std_20)
+target_link_libraries(test PRIVATE Au::au)

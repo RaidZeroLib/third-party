@@ -1,0 +1,66 @@
+context:
+  # corral has no releases; this is the version its CMakeLists.txt declares at the commit
+  version: "0.20251214"
+  commit: e9ece78359266efa79fb83a4947cf648f4779fb8
+
+package:
+  name: rz-corral
+  version: ${{ version }}
+
+source:
+  url: https://github.com/hudson-trading/corral/archive/${{ commit }}.tar.gz
+  sha256: e996d223d48cc2110ee113a1f4d5642d2ba52d2fd07b487dbdbc1b21d6d01057
+
+build:
+  number: 0
+  noarch: generic
+  script:
+    - cmake -S . -B build -G Ninja -DCMAKE_INSTALL_PREFIX="$PREFIX" -DSKIP_TESTS=ON
+    - cmake --install build
+
+requirements:
+  build:
+    - ${{ compiler('c') }}
+    - ${{ compiler('cxx') }}
+    - cmake
+    - ninja
+  ignore_run_exports:
+    from_package:
+      - ${{ compiler('c') }}
+      - ${{ compiler('cxx') }}
+
+tests:
+  - package_contents:
+      include:
+        - corral/corral.h
+      files:
+        - share/cmake/corral/corralConfig.cmake
+  - files:
+      recipe:
+        - tests/
+    requirements:
+      run:
+        - ${{ compiler('cxx') }}
+        - cmake
+        - ninja
+    script:
+      - cmake -S tests/host -B build -G Ninja
+      - cmake --build build
+      - ./build/test
+  - files:
+      recipe:
+        - tests/
+    requirements:
+      run:
+        - rz-pros
+    script:
+      - cmake -S tests/v5 -B build
+      - cmake --build build
+
+about:
+  repository: https://github.com/hudson-trading/corral
+  summary: Lightweight structured concurrency for C++20
+  description: |
+    Built from commit ${{ commit }}.
+  license: MIT
+  license_file: COPYING

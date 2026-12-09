@@ -1,0 +1,66 @@
+context:
+  version: "0.6.1"
+
+package:
+  name: rz-au
+  version: ${{ version }}
+
+source:
+  url: https://github.com/aurora-opensource/au/archive/refs/tags/${{ version }}.tar.gz
+  sha256: 40c4ecf782bfc7fa7aa14ccd8d10fcc93e195ff6b2bcdcc9a0d95c75f0c76a04
+  patches:
+    # Au is header-only, but its version file only accepts the installing machine's pointer size, which makes
+    # find_package(Au) fail when cross-compiling for the 32-bit V5
+    - arch-independent.patch
+
+build:
+  number: 0
+  noarch: generic
+  script:
+    - cmake -S . -B build -G Ninja -DCMAKE_INSTALL_PREFIX="$PREFIX" -DAU_EXCLUDE_GTEST_DEPENDENCY=ON
+    - cmake --install build
+
+requirements:
+  build:
+    - ${{ compiler('cxx') }}
+    - cmake
+    - ninja
+  ignore_run_exports:
+    from_package:
+      - ${{ compiler('cxx') }}
+
+tests:
+  - package_contents:
+      include:
+        - au/au.hh
+        - au/units/meters.hh
+      files:
+        - lib/cmake/Au/AuConfig.cmake
+  - files:
+      recipe:
+        - tests/
+    requirements:
+      run:
+        - ${{ compiler('cxx') }}
+        - cmake
+        - ninja
+    script:
+      - cmake -S tests/host -B build -G Ninja
+      - cmake --build build
+      - ./build/test
+  - files:
+      recipe:
+        - tests/
+    requirements:
+      run:
+        - rz-pros
+    script:
+      - cmake -S tests/v5 -B build
+      - cmake --build build
+
+about:
+  homepage: https://aurora-opensource.github.io/au/
+  repository: https://github.com/aurora-opensource/au
+  summary: A C++14-compatible physical units library with no dependencies and a single-file delivery option. Emphasis on safety, accessibility, performance, and developer experience.
+  license: Apache-2.0
+  license_file: LICENSE.txt

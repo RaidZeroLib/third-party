@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 4.0)
+project(robot C CXX)
+find_package(rz-pros REQUIRED)
+find_package(corral REQUIRED)
+v5_project()
+target_link_libraries(robot PRIVATE corral::corral)
