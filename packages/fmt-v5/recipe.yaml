@@ -1,0 +1,71 @@
+context:
+  version: "10.1.1"
+
+package:
+  name: fmt-v5
+  version: ${{ version }}
+
+source:
+  url: https://github.com/fmtlib/fmt/archive/${{ version }}.tar.gz
+  sha256: 78b8c0a72b1c35e4443a7e308df52498252d1cefc2b08c9a97bc9ee6cfe61f8b
+  patches:
+    - header-only.patch
+
+build:
+  number: 0
+  noarch: generic
+  script:
+    - cmake -S . -B build -G Ninja -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_INSTALL_LIBDIR=lib -DFMT_TEST=OFF -DFMT_DOC=OFF -DFMT_SYSTEM_HEADERS=ON
+    - cmake --install build
+
+requirements:
+  build:
+    - ${{ compiler('cxx') }}
+    - cmake
+    - ninja
+  run_constraints:
+    - fmt <0
+  ignore_run_exports:
+    from_package:
+      - ${{ compiler('cxx') }}
+
+tests:
+  - package_contents:
+      include:
+        - fmt/core.h
+        - fmt/format.h
+        - fmt/args.h
+      files:
+        - lib/cmake/fmt/fmt-config.cmake
+        - lib/cmake/fmt/fmt-config-version.cmake
+        - lib/cmake/fmt/fmt-targets.cmake
+  - files:
+      recipe:
+        - tests/
+    requirements:
+      run:
+        - ${{ compiler('cxx') }}
+        - cmake
+        - ninja
+    script:
+      - cmake -S tests/host -B build -G Ninja
+      - cmake --build build
+      - ./build/test
+  - files:
+      recipe:
+        - tests/
+    requirements:
+      run:
+        - rz-pros
+    script:
+      - cmake -S tests/v5 -B build -G Ninja --toolchain "$CONDA_PREFIX/share/v5-toolchain/toolchain.cmake"
+      - cmake --build build
+
+about:
+  homepage: https://fmt.dev/
+  repository: https://github.com/fmtlib/fmt
+  summary: A modern formatting library
+  description: |
+    Header only build for V5.
+  license: MIT
+  license_file: LICENSE.rst
