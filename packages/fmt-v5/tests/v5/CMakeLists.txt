@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 4.0)
 project(robot C CXX)
-find_package(rz-pros REQUIRED)
+find_package(pros REQUIRED)
 find_package(fmt 10.1.1 EXACT REQUIRED)
 v5_program(robot SOURCES src PLATFORM pros::kernel LIBRARIES fmt::fmt-header-only)
