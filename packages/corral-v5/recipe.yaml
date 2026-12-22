@@ -14,7 +14,7 @@ source:
     - v5-thread-local.patch
 
 build:
-  number: 0
+  number: 1
   noarch: generic
   script:
     - cmake -S . -B build -G Ninja -DCMAKE_INSTALL_PREFIX="$PREFIX" -DSKIP_TESTS=ON
@@ -54,7 +54,7 @@ tests:
         - tests/
     requirements:
       run:
-        - rz-pros
+        - pros
     script:
       - cmake -S tests/v5 -B build -G Ninja --toolchain "$CONDA_PREFIX/share/v5-toolchain/toolchain.cmake"
       - cmake --build build
