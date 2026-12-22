@@ -4,19 +4,17 @@ context:
   commit: e9ece78359266efa79fb83a4947cf648f4779fb8
 
 package:
-  name: rz-corral
+  name: corral-v5
   version: ${{ version }}
 
 source:
   url: https://github.com/hudson-trading/corral/archive/${{ commit }}.tar.gz
   sha256: e996d223d48cc2110ee113a1f4d5642d2ba52d2fd07b487dbdbc1b21d6d01057
-  # corral keeps its current executor in a thread_local by default, which reads a register PROS doesn't set up per
-  # task. The target defines CORRAL_THREAD_LOCAL=static instead, so users don't have to.
   patches:
-    - no-thread-local.patch
+    - v5-thread-local.patch
 
 build:
-  number: 1
+  number: 0
   noarch: generic
   script:
     - cmake -S . -B build -G Ninja -DCMAKE_INSTALL_PREFIX="$PREFIX" -DSKIP_TESTS=ON
@@ -58,13 +56,14 @@ tests:
       run:
         - rz-pros
     script:
-      - cmake -S tests/v5 -B build
+      - cmake -S tests/v5 -B build -G Ninja --toolchain "$CONDA_PREFIX/share/v5-toolchain/toolchain.cmake"
       - cmake --build build
 
 about:
   repository: https://github.com/hudson-trading/corral
   summary: Lightweight structured concurrency for C++20
   description: |
+    Host builds use upstream thread-local storage. On V5, run corral from a single OS task.
     Built from commit ${{ commit }}.
   license: MIT
   license_file: COPYING
