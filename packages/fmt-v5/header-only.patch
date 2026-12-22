@@ -1,0 +1,51 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -363,7 +363,7 @@
+   write_basic_package_version_file(
+     ${version_config}
+     VERSION ${FMT_VERSION}
+-    COMPATIBILITY AnyNewerVersion)
++    COMPATIBILITY AnyNewerVersion ARCH_INDEPENDENT)
+ 
+   join_paths(libdir_for_pc_file "\${exec_prefix}" "${FMT_LIB_DIR}")
+   join_paths(includedir_for_pc_file "\${prefix}" "${FMT_INC_DIR}")
+@@ -377,7 +377,7 @@
+     ${project_config}
+     INSTALL_DESTINATION ${FMT_CMAKE_DIR})
+ 
+-  set(INSTALL_TARGETS fmt fmt-header-only)
++  set(INSTALL_TARGETS fmt-header-only)
+ 
+   # Install the library and headers.
+   install(TARGETS ${INSTALL_TARGETS} EXPORT ${targets_export_name}
+@@ -398,7 +398,7 @@
+   install(EXPORT ${targets_export_name} DESTINATION ${FMT_CMAKE_DIR}
+           NAMESPACE fmt::)
+ 
+-  install(FILES "${pkgconfig}" DESTINATION "${FMT_PKGCONFIG_DIR}")
++  install(FILES ${FMT_HEADERS} DESTINATION "${FMT_INC_DIR}/fmt")
+ endif ()
+ 
+ if (FMT_DOC)
+--- a/support/cmake/fmt-config.cmake.in
++++ b/support/cmake/fmt-config.cmake.in
+@@ -1,6 +1,6 @@
+ @PACKAGE_INIT@
+ 
+-if (NOT TARGET fmt::fmt)
++if (NOT TARGET fmt::fmt-header-only)
+   include(${CMAKE_CURRENT_LIST_DIR}/@targets_export_name@.cmake)
+ endif ()
+ 
+# The 10.1.1 archive reports 10.1.0 in core.h, which also sets the CMake package version.
+--- a/include/fmt/core.h
++++ b/include/fmt/core.h
+@@ -18,7 +18,7 @@
+ #include <type_traits>
+ 
+ // The fmt library version in the form major * 10000 + minor * 100 + patch.
+-#define FMT_VERSION 100100
++#define FMT_VERSION 100101
+ 
+ #if defined(__clang__) && !defined(__ibmxl__)
+ #  define FMT_CLANG_VERSION (__clang_major__ * 100 + __clang_minor__)
