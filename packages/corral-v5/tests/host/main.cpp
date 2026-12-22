@@ -1,3 +1,7 @@
+#ifdef CORRAL_THREAD_LOCAL
+#error "Host builds should use corral's default thread-local storage"
+#endif
+
 #include "corral/corral.h"
 
 corral::Task<int> answer() {
