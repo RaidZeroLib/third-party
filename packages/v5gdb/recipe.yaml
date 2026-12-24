@@ -1,0 +1,87 @@
+context:
+  # Conda versions cannot contain hyphens.
+  version: "0.1.0b2"
+  upstream_version: "0.1.0-beta.2"
+
+recipe:
+  name: v5gdb
+  version: ${{ version }}
+
+build:
+  number: 0
+
+outputs:
+  - package:
+      name: v5gdb
+    source:
+      - url: https://github.com/vexide/v5gdb/releases/download/v${{ upstream_version }}/v5gdb-pros-template.zip
+        sha256: ee97ceedf44dfb95fe5a5a21d6637fa4ed854ca933630541fe8cd8e48c772617
+      - url: https://github.com/vexide/v5gdb/archive/refs/tags/v${{ upstream_version }}.tar.gz
+        sha256: 5711e2779f98a5a44c3c31e1f3076f790bb6a36ec00153a35f8ed99bf87700ba
+        target_directory: upstream
+    build:
+      noarch: generic
+      string: pros_0
+      script:
+        - mkdir -p "$PREFIX/include" "$PREFIX/share/v5gdb"
+        - cp -R include/v5gdb "$PREFIX/include/"
+        - cp firmware/libv5gdb.a "$PREFIX/share/v5gdb/"
+        - cp "$RECIPE_DIR/cmake/pros/v5gdb-config.cmake" "$PREFIX/share/v5gdb/"
+    requirements:
+      run:
+        - pros >=4.2.2,<5
+    tests:
+      - package_contents:
+          include:
+            - v5gdb/v5gdb.h
+            - v5gdb/v5gdb_impl.h
+          files:
+            - share/v5gdb/libv5gdb.a
+            - share/v5gdb/v5gdb-config.cmake
+      - files:
+          recipe:
+            - tests/
+        script:
+          - cmake -S tests/pros -B build -G Ninja --toolchain "$CONDA_PREFIX/share/v5-toolchain/toolchain.cmake"
+          - cmake --build build --target v5-bin-robot
+          - test -s build/programs/robot.bin
+          - arm-none-eabi-nm build/programs/robot.elf | grep ' T v5gdb_install_stdio$'
+    about:
+      summary: Debugger for VEX V5 (compatible with gdb)
+      license_file:
+        - upstream/LICENSE-APACHE
+        - upstream/LICENSE-MIT
+
+  - package:
+      name: v5gdb-cli
+    source:
+      url: https://github.com/vexide/v5gdb/releases/download/v${{ upstream_version }}/v5gdb-cli-x86_64-unknown-linux-gnu.tar.xz
+      sha256: 02dfed0079bc8ce4160909aa440fc33357d74739c8e353c341a283220a49ef11
+    build:
+      skip: not linux64
+      script:
+        - mkdir -p "$PREFIX/bin"
+        - cp v5gdb "$PREFIX/bin/"
+    requirements:
+      build:
+        - patchelf
+      host:
+        - libudev1
+        - libgcc
+      run:
+        - libudev1
+        - libgcc
+        - __glibc >=2.34
+    tests:
+      - script:
+          - v5gdb --help
+    about:
+      summary: CLI for v5gdb
+      license_file:
+        - LICENSE-APACHE
+        - LICENSE-MIT
+
+about:
+  homepage: https://v5gdb.vexide.dev
+  repository: https://github.com/vexide/v5gdb
+  license: MIT OR Apache-2.0
