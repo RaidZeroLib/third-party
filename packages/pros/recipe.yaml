@@ -1,38 +1,35 @@
 context:
   kernel_version: "4.2.3"
-  kernel_sha256: 96e3615674598a2a7de2034b43cc0ecb12c6d0f5a005e2974993c271122470fa
-  lvgl_version: "9.2.0"
-  lvgl_sha256: 28ff83a873460d1e211ddaab5b7743ec998d63908b23d4021676711f173d4303
 
 recipe:
   name: pros
   version: ${{ kernel_version }}
 
 build:
-  number: 0
+  number: 1
   noarch: generic
 
 outputs:
   - package:
       name: pros
+    source:
+      url: https://github.com/purduesigbots/pros/archive/refs/tags/${{ kernel_version }}.tar.gz
+      sha256: aa5e213a12d0df0abaa362f389aa164ae74c37fba11c5c5fecdaa805e5900ade
+    about:
+      license: MIT AND MPL-2.0
+      license_file:
+        - LICENSE
+        - src/rtos/LICENSE
     build:
       script:
-        - mkdir -p "$PREFIX/share/pros" "$PREFIX/share/v5-platform"
-        - cp -R "$RECIPE_DIR/templates" "$PREFIX/share/pros/"
-        - >-
-          sed -e "s/@PLATFORM@/pros/g"
-          -e "s/@PLATFORM_PACKAGE@/pros/g"
-          -e "s/@PLATFORM_TARGET@/pros::kernel/g"
-          "$BUILD_PREFIX/share/v5-cmake/templates/v5-platform-config.cmake.in"
-          > "$PREFIX/share/v5-platform/v5-platform-config.cmake"
-        - >-
-          sed -e "s/@KERNEL_VERSION@/${{ kernel_version }}/g"
-          -e "s/@KERNEL_SHA256@/${{ kernel_sha256 }}/g"
-          -e "s/@LVGL_VERSION@/${{ lvgl_version }}/g"
-          -e "s/@LVGL_SHA256@/${{ lvgl_sha256 }}/g"
-          "$RECIPE_DIR/cmake/pros-config.cmake"
-          > "$PREFIX/share/pros/pros-config.cmake"
-        - if grep -nE '@[A-Z][A-Z0-9_]*@' "$PREFIX/share/pros/"*.cmake "$PREFIX/share/v5-platform/"*.cmake; then exit 1; fi
+        - mkdir -p "$PREFIX/share/pros"
+        - cp -R "$RECIPE_DIR/cmake/pros-config.cmake" "$RECIPE_DIR/src/raw_serial.cpp" "$RECIPE_DIR/templates" "$PREFIX/share/pros/"
+
+        - mkdir -p "$PREFIX/share/v5-platform"
+        - cp "$RECIPE_DIR/cmake/v5-platform-config.cmake" "$PREFIX/share/v5-platform/"
+
+        # home/runner/work/1/s/src matches the source path recorded in libpros.a.
+        - v5-cmake install-share v5-sources src --destination home/runner/work/1/s/src
 
     requirements:
       build:
@@ -54,6 +51,19 @@ outputs:
           - cmake -S tests/platform -B tests/platform/build -G Ninja --toolchain "$CONDA_PREFIX/share/v5-toolchain/toolchain.cmake"
           - cmake --build tests/platform/build --target v5-bin-robot
           - grep -q "Hello from v5::platform" tests/platform/build/programs/robot.bin
+
+          # pros-config.cmake must download the kernel version this package is named after.
+          - test -d cache/v5/pros/kernel@${{ kernel_version }}
+
+          # Check the kernel build path against the actual debug info.
+          - |
+            arm-none-eabi-gdb -batch tests/platform/build/programs/robot.elf \
+              --directory="$CONDA_PREFIX/share/v5-sources/pros" \
+              -ex "list prvIdleTask" | grep 'portTASK_FUNCTION'
+
+          # Raw serial must be linked in, and it finds the kernel's task by name.
+          - arm-none-eabi-nm -C tests/platform/build/programs/robot.elf | grep 'use_raw_serial()'
+          - grep -q "Serial Daemon (PROS)" cache/v5/pros/kernel@*/firmware/libpros.a
 
           # Check that LVGL overrides the weak PROS display stub.
           - arm-none-eabi-nm tests/platform/build/programs/robot.elf | grep ' T display_initialize$'
@@ -78,7 +88,4 @@ outputs:
 about:
   homepage: https://github.com/RaidZeroLib/third-party
   summary: Build PROS projects for VEX V5 with CMake
-  description: |
-    CMake support for PROS kernel ${{ kernel_version }} with liblvgl ${{ lvgl_version }}. Both are downloaded from PROS
-    on first configure and are not redistributed.
   license: MIT

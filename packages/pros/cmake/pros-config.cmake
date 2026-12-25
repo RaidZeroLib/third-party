@@ -7,15 +7,15 @@ if(NOT V5_TOOLCHAIN)
         "v5-cmake configure in an environment with a V5 toolchain, or pass --toolchain to CMake.")
 endif()
 
-set(PROS_KERNEL_VERSION @KERNEL_VERSION@)
-set(PROS_LVGL_VERSION @LVGL_VERSION@)
+set(PROS_KERNEL_VERSION 4.2.3)
+set(PROS_LVGL_VERSION 9.2.0)
 
 if(DEFINED ENV{XDG_CACHE_HOME})
-    set(_cache "$ENV{XDG_CACHE_HOME}/rz")
+    set(_cache "$ENV{XDG_CACHE_HOME}/v5")
 elseif(CMAKE_HOST_WIN32)
-    set(_cache "$ENV{LOCALAPPDATA}/rz")
+    set(_cache "$ENV{LOCALAPPDATA}/v5")
 else()
-    set(_cache "$ENV{HOME}/.cache/rz")
+    set(_cache "$ENV{HOME}/.cache/v5")
 endif()
 
 # PROS templates contain VEX's SDK or have no license, so they are downloaded instead of packaged.
@@ -39,10 +39,10 @@ endfunction()
 
 _pros_fetch(kernel@${PROS_KERNEL_VERSION}
     "https://github.com/purduesigbots/pros/releases/download/${PROS_KERNEL_VERSION}/kernel%40${PROS_KERNEL_VERSION}.zip"
-    @KERNEL_SHA256@ PROS_KERNEL_DIR)
+    96e3615674598a2a7de2034b43cc0ecb12c6d0f5a005e2974993c271122470fa PROS_KERNEL_DIR)
 _pros_fetch(liblvgl@${PROS_LVGL_VERSION}
     "https://pros.cs.purdue.edu/v5/_static/releases/liblvgl%40${PROS_LVGL_VERSION}.zip"
-    @LVGL_SHA256@ PROS_LVGL_DIR)
+    28ff83a873460d1e211ddaab5b7743ec998d63908b23d4021676711f173d4303 PROS_LVGL_DIR)
 
 set(_firmware "${PROS_KERNEL_DIR}/firmware")
 add_library(pros::kernel INTERFACE IMPORTED)
@@ -51,13 +51,10 @@ target_include_directories(pros::kernel INTERFACE "${PROS_KERNEL_DIR}/include" "
 target_compile_definitions(pros::kernel INTERFACE
     _POSIX_THREADS _UNIX98_THREAD_MUTEX_ATTRIBUTES _POSIX_TIMERS _POSIX_MONOTONIC_CLOCK
     _PROS_INCLUDE_LIBLVGL_LLEMU_H _PROS_INCLUDE_LIBLVGL_LLEMU_HPP)
-target_compile_options(pros::kernel INTERFACE
-    -ffunction-sections -fdata-sections -funwind-tables $<$<COMPILE_LANGUAGE:C,CXX>:-Wno-psabi>)
 
-# Leave room for small edits before the next function moves.
-if(V5_TOOLCHAIN STREQUAL "v5-gcc")
-    target_compile_options(pros::kernel INTERFACE $<$<COMPILE_LANGUAGE:C,CXX>:-fmin-function-alignment=64>)
-endif()
+# Compile this into each program. Nothing calls it, so the linker would drop it from a library.
+target_sources(pros::kernel INTERFACE
+    "$<$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>:${CMAKE_CURRENT_LIST_DIR}/raw_serial.cpp>")
 
 # Keep the boot code first, then archives, then project objects. Align the data sections
 # so small changes to one section don't shift every address that follows it.
@@ -76,7 +73,7 @@ set_property(TARGET pros::kernel APPEND PROPERTY INTERFACE_LINK_DEPENDS "${_firm
 
 # PROS links its own libc and libm, so only libgcc and libstdc++ come from the toolchain
 target_link_options(pros::kernel INTERFACE
-    -nostdlib -funwind-tables
+    -nostdlib
     "LINKER:-T,${_firmware}/v5.ld,-T,${_layout}"
     "LINKER:--gc-sections,--no-warn-rwx-segments,--sort-section=alignment,--sort-common")
 # Preserve the PROS link order because it determines which weak definition the linker selects.
