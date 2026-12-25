@@ -6,20 +6,28 @@ recipe:
   version: ${{ kernel_version }}
 
 build:
-  number: 1
+  number: 2
   noarch: generic
 
 outputs:
   - package:
       name: pros
     source:
-      url: https://github.com/purduesigbots/pros/archive/refs/tags/${{ kernel_version }}.tar.gz
-      sha256: aa5e213a12d0df0abaa362f389aa164ae74c37fba11c5c5fecdaa805e5900ade
+      - url: https://github.com/purduesigbots/pros/archive/refs/tags/${{ kernel_version }}.tar.gz
+        sha256: aa5e213a12d0df0abaa362f389aa164ae74c37fba11c5c5fecdaa805e5900ade
+      # LVGL 9.2.0 has no release tag. This commit on update/9.2.0 matches the released liblvgl.a.
+      - url: https://github.com/purduesigbots/liblvgl/archive/4b6f16e8baf592511ad7618547ade755858fc79b.tar.gz
+        sha256: 5e4aa7ad6223c7299f362011277935b72cfe46e35871551455f8209b3ab69fdb
+        target_directory: liblvgl
+      - url: https://raw.githubusercontent.com/lvgl/lvgl/v9.2.0/LICENCE.txt
+        sha256: 6a916130a36e83a79bb0dca6c6a7bfe60a67af7d118605e2b7b23bd5ad5c4eb0
+        target_directory: liblvgl
     about:
       license: MIT AND MPL-2.0
       license_file:
         - LICENSE
         - src/rtos/LICENSE
+        - liblvgl/LICENCE.txt
     build:
       script:
         - mkdir -p "$PREFIX/share/pros"
@@ -28,8 +36,9 @@ outputs:
         - mkdir -p "$PREFIX/share/v5-platform"
         - cp "$RECIPE_DIR/cmake/v5-platform-config.cmake" "$PREFIX/share/v5-platform/"
 
-        # home/runner/work/1/s/src matches the source path recorded in libpros.a.
+        # The destinations match the source paths recorded in libpros.a and liblvgl.a.
         - v5-cmake install-share v5-sources src --destination home/runner/work/1/s/src
+        - v5-cmake install-share v5-sources liblvgl/src --destination home/alu/Documents/VEX/liblvgl/src
 
     requirements:
       build:
@@ -55,11 +64,15 @@ outputs:
           # pros-config.cmake must download the kernel version this package is named after.
           - test -d cache/v5/pros/kernel@${{ kernel_version }}
 
-          # Check the kernel build path against the actual debug info.
+          # Check the kernel and LVGL sources against the actual debug info.
           - |
             arm-none-eabi-gdb -batch tests/platform/build/programs/robot.elf \
               --directory="$CONDA_PREFIX/share/v5-sources/pros" \
               -ex "list prvIdleTask" | grep 'portTASK_FUNCTION'
+          - |
+            arm-none-eabi-gdb -batch tests/platform/build/programs/robot.elf \
+              --directory="$CONDA_PREFIX/share/v5-sources/pros" \
+              -ex "list display_initialize" | grep 'void display_initialize'
 
           # Raw serial must be linked in, and it finds the kernel's task by name.
           - arm-none-eabi-nm -C tests/platform/build/programs/robot.elf | grep 'use_raw_serial()'
