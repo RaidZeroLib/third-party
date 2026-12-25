@@ -2,13 +2,14 @@ context:
   # Conda versions cannot contain hyphens.
   version: "0.1.0b2"
   upstream_version: "0.1.0-beta.2"
+  build_number: 1
 
 recipe:
   name: v5gdb
   version: ${{ version }}
 
 build:
-  number: 0
+  number: ${{ build_number }}
 
 outputs:
   - package:
@@ -21,7 +22,7 @@ outputs:
         target_directory: upstream
     build:
       noarch: generic
-      string: pros_0
+      string: pros_${{ build_number }}
       script:
         - mkdir -p "$PREFIX/include" "$PREFIX/share/v5gdb"
         - cp -R include/v5gdb "$PREFIX/include/"
@@ -30,6 +31,7 @@ outputs:
     requirements:
       run:
         - pros >=4.2.2,<5
+        - v5gdb-cli ==${{ version }}
     tests:
       - package_contents:
           include:
