@@ -3,6 +3,7 @@ context:
   version: "0.1.0b2"
   upstream_version: "0.1.0-beta.2"
   build_number: 1
+  release: https://github.com/vexide/v5gdb/releases/download/v${{ upstream_version }}
 
 recipe:
   name: v5gdb
@@ -15,7 +16,7 @@ outputs:
   - package:
       name: v5gdb
     source:
-      - url: https://github.com/vexide/v5gdb/releases/download/v${{ upstream_version }}/v5gdb-pros-template.zip
+      - url: ${{ release }}/v5gdb-pros-template.zip
         sha256: ee97ceedf44dfb95fe5a5a21d6637fa4ed854ca933630541fe8cd8e48c772617
       - url: https://github.com/vexide/v5gdb/archive/refs/tags/v${{ upstream_version }}.tar.gz
         sha256: 5711e2779f98a5a44c3c31e1f3076f790bb6a36ec00153a35f8ed99bf87700ba
@@ -57,23 +58,51 @@ outputs:
   - package:
       name: v5gdb-cli
     source:
-      url: https://github.com/vexide/v5gdb/releases/download/v${{ upstream_version }}/v5gdb-cli-x86_64-unknown-linux-gnu.tar.xz
-      sha256: 02dfed0079bc8ce4160909aa440fc33357d74739c8e353c341a283220a49ef11
+      - if: target_platform == "linux-64"
+        then:
+          url: ${{ release }}/v5gdb-cli-x86_64-unknown-linux-gnu.tar.xz
+          sha256: 02dfed0079bc8ce4160909aa440fc33357d74739c8e353c341a283220a49ef11
+      - if: target_platform == "linux-aarch64"
+        then:
+          url: ${{ release }}/v5gdb-cli-aarch64-unknown-linux-gnu.tar.xz
+          sha256: ec263e80b33ecc3b1eae8b0089cef4f8a80085c73acaad2ce57c6caccf232b79
+      - if: target_platform == "osx-arm64"
+        then:
+          url: ${{ release }}/v5gdb-cli-aarch64-apple-darwin.tar.xz
+          sha256: 710f3aa1225548ee331b7eb56ec2bff4f83e5f62370c199585c8553b84362963
+      - if: target_platform == "win-64"
+        then:
+          url: ${{ release }}/v5gdb-cli-x86_64-pc-windows-msvc.zip
+          sha256: e18b0840d4d20e331f4393c29efa518a74a822464b0d65dd714daa6ed0015f12
     build:
-      skip: not linux64
+      skip: target_platform not in ["linux-64", "linux-aarch64", "osx-arm64", "win-64"]
       script:
-        - mkdir -p "$PREFIX/bin"
-        - cp v5gdb "$PREFIX/bin/"
+        interpreter: python
+        content: |
+          import os
+          import shutil
+          from pathlib import Path
+
+          dest = Path(os.environ["PREFIX"]) / "bin"
+          dest.mkdir(parents=True, exist_ok=True)
+          shutil.copy("v5gdb.exe" if os.name == "nt" else "v5gdb", dest)
+      dynamic_linking:
+        binary_relocation: ${{ linux }}
     requirements:
       build:
-        - patchelf
+        - python
+        - if: linux
+          then: patchelf
       host:
-        - libudev1
-        - libgcc
+        - if: linux
+          then: [libudev1, libgcc]
       run:
-        - libudev1
-        - libgcc
-        - __glibc >=2.34
+        - if: linux
+          then: [libudev1, libgcc]
+        - if: linux64
+          then: __glibc >=2.34
+        - if: linux and aarch64
+          then: __glibc >=2.39
     tests:
       - script:
           - v5gdb --help
