@@ -1,6 +1,5 @@
 #include "main.h"
 #include "bearing/bearing.hpp"
-#include <v5/assets.hpp>
 
 // Runs once when the program starts, before any competition mode.
 void initialize() {
@@ -18,4 +17,9 @@ void competition_initialize() {}
 void autonomous() {}
 
 // Runs during driver control.
-void opcontrol() { pros::lcd::print(1, "%.2f %zu", bearing::to(3.0, 4.0), v5::asset<"message.txt">().size()); }
+void opcontrol() {
+    static constexpr char message[] = {
+#embed "static/message.txt"
+    };
+    pros::lcd::print(1, "%.2f %.*s", bearing::to(3.0, 4.0), static_cast<int>(sizeof(message)), message);
+}
