@@ -10,10 +10,12 @@ endif()
 set(PROS_KERNEL_VERSION 4.2.3)
 set(PROS_LVGL_VERSION 9.2.0)
 
-if(DEFINED ENV{XDG_CACHE_HOME})
+if(DEFINED ENV{XDG_CACHE_HOME} AND NOT "$ENV{XDG_CACHE_HOME}" STREQUAL "")
     set(_cache "$ENV{XDG_CACHE_HOME}/v5")
 elseif(CMAKE_HOST_WIN32)
     set(_cache "$ENV{LOCALAPPDATA}/v5")
+elseif(CMAKE_HOST_APPLE)
+    set(_cache "$ENV{HOME}/Library/Caches/v5")
 else()
     set(_cache "$ENV{HOME}/.cache/v5")
 endif()
@@ -86,8 +88,8 @@ target_link_options(pros::kernel INTERFACE
 # Set this group as the standard libraries so CMake places it at the end of each link line.
 # This lets the linker resolve references to libc and libm from all preceding libraries.
 # PROS declares weak LCD references. Load LVGL's definitions before section garbage collection.
-set(_libraries "-Wl,--start-group ${_firmware}/libc.a \
--Wl,--whole-archive ${PROS_LVGL_DIR}/firmware/liblvgl.a -Wl,--no-whole-archive \
-${_firmware}/libm.a ${_firmware}/libpros.a -lgcc -lstdc++ -Wl,--end-group")
+set(_libraries "-Wl,--start-group \"${_firmware}/libc.a\" \
+-Wl,--whole-archive \"${PROS_LVGL_DIR}/firmware/liblvgl.a\" -Wl,--no-whole-archive \
+\"${_firmware}/libm.a\" \"${_firmware}/libpros.a\" -lgcc -lstdc++ -Wl,--end-group")
 set(CMAKE_C_STANDARD_LIBRARIES "${_libraries}")
 set(CMAKE_CXX_STANDARD_LIBRARIES "${_libraries}")
