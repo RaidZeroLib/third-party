@@ -68,6 +68,12 @@ endforeach()
 foreach(_section IN ITEMS .rodata .data ".bss (NOLOAD)")
     string(REPLACE "${_section} : {" "${_section} : ALIGN(8192) {" _script "${_script}")
 endforeach()
+# LVGL 9.2 gives its display buffers byte alignment. Place them first in the
+# aligned BSS so LVGL can access them as 32-bit pixels.
+string(REPLACE "__bss_start = .;" "__bss_start = .;
+   *liblvgl.a:*(.bss.display_buffer_1)
+   . = ALIGN(4);
+   *liblvgl.a:*(.bss.display_buffer_2)" _script "${_script}")
 file(CONFIGURE OUTPUT "${_layout}" CONTENT "${_script}" @ONLY)
 set_property(TARGET pros::kernel APPEND PROPERTY INTERFACE_LINK_DEPENDS "${_firmware}/v5.ld" "${_layout}")
 

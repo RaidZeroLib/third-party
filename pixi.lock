@@ -1,6 +1,11 @@
 version: 7
 platforms:
 - name: linux-64
+  virtual-packages:
+  - __unix=0
+  - __linux=4.18
+  - __glibc=2.28
+  - __archspec=0=x86_64
 environments:
   default:
     channels:
@@ -13,7 +18,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libstdcxx-16.2.0-h934c35e_7.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/openssl-3.6.5-h781a0a9_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/patchelf-0.19.3-hee9eb32_0.conda
-      - conda: https://conda.anaconda.org/conda-forge/linux-64/rattler-build-0.81.0-hf01adef_1.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/rattler-build-0.82.0-hf01adef_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.11.20-hbd8a1cb_0.conda
 packages:
 - conda: https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda
@@ -97,13 +102,13 @@ packages:
   run_exports: {}
   size: 153872
   timestamp: 1793409194884
-- conda: https://conda.anaconda.org/conda-forge/linux-64/rattler-build-0.81.0-hf01adef_1.conda
-  sha256: 6d4fb178e805231ba3604b13df14231b0e499da7f2680a5c040edd5a391575c0
-  md5: cb6d12a488bf0b56a4029f4c535ca24e
+- conda: https://conda.anaconda.org/conda-forge/linux-64/rattler-build-0.82.0-hf01adef_0.conda
+  sha256: 0c39a93cae5fc0bdf9d4ab4194bed00bf56f2785dc9c3ae4fdd07affd9224953
+  md5: 4937596611170ec0c1aed19f9e406534
   depends:
   - patchelf
-  - libstdcxx >=15
   - libgcc >=15
+  - libstdcxx >=15
   - __glibc >=2.17,<3.0.a0
   - openssl >=3.5.10,<4.0a0
   constrains:
@@ -111,8 +116,8 @@ packages:
   license: BSD-3-Clause
   license_family: BSD
   run_exports: {}
-  size: 22727911
-  timestamp: 1796387983352
+  size: 23977034
+  timestamp: 1797885246417
 - conda: https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.11.20-hbd8a1cb_0.conda
   sha256: 8c104262bf331b14478e36c6cedd63b558d4b7ff96f218742a91878353edeed1
   md5: 05f63e1cbcb57e737619f989a2b8c8b3

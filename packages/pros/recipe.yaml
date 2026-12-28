@@ -6,7 +6,7 @@ recipe:
   version: ${{ kernel_version }}
 
 build:
-  number: 2
+  number: 3
   noarch: generic
 
 outputs:
@@ -45,8 +45,7 @@ outputs:
         - v5-cmake
       run:
         - v5-cmake
-        # PROS kernel 4.2.3 and LVGL 9.2.0 are built with GCC 14.3
-        - v5-gcc 14.3.*
+        - v5-gcc
         - v5-platform-mutex ==1.0 pros_*
 
     tests:
@@ -81,15 +80,19 @@ outputs:
           # Check that LVGL overrides the weak PROS display stub.
           - arm-none-eabi-nm tests/platform/build/programs/robot.elf | grep ' T display_initialize$'
 
+          - |
+            arm-none-eabi-nm --radix=d tests/platform/build/programs/robot.elf |
+              awk '$3 ~ /^display_buffer_[12]$/ && $1 % 4 == 0 { aligned++ } END { exit aligned != 2 }'
+
           # Verify 8 KiB alignment in the linked ELF in case the upstream script changes.
           - |
             arm-none-eabi-size -A tests/platform/build/programs/robot.elf |
               awk '$1 ~ /^\.(rodata|data|bss)$/ && $3 % 8192 == 0 { aligned++ } END { exit aligned != 3 }'
 
-          # Build a portable library with libm and embedded assets on GCC 14.
+          # Build a portable library with libm and embedded assets.
           - cmake -S tests/library -B tests/library/build -G Ninja --toolchain "$CONDA_PREFIX/share/v5-toolchain/toolchain.cmake"
           - cmake --build tests/library/build --target v5-bin-example
-          - grep -q "Read with v5::asset on GCC 14" tests/library/build/programs/example.bin
+          - grep -q "Read with v5::asset" tests/library/build/programs/example.bin
 
   - package:
       name: v5-platform-mutex
