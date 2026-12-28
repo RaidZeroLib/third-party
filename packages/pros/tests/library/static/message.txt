@@ -1,1 +1,1 @@
-Read with v5::asset
+Embedded greeting

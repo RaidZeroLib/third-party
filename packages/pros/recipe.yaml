@@ -93,7 +93,7 @@ outputs:
           # Build a portable library with libm and embedded assets.
           - cmake -S tests/library -B tests/library/build -G Ninja --toolchain "$CONDA_PREFIX/share/v5-toolchain/v5-gcc.cmake"
           - cmake --build tests/library/build --target v5-bin-example
-          - grep -q "Read with v5::asset" tests/library/build/programs/example.bin
+          - grep -q "Embedded greeting" tests/library/build/programs/example.bin
 
   - package:
       name: v5-platform-mutex
