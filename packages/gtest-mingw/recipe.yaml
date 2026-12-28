@@ -22,7 +22,7 @@ requirements:
   build:
     - cmake
     - ninja
-    - gxx_win-64 15.*
+    - gxx_win-64
   run_constraints:
     - gtest <0
 
