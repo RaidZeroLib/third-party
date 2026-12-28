@@ -45,7 +45,7 @@ outputs:
           recipe:
             - tests/
         script:
-          - cmake -S tests/pros -B build -G Ninja --toolchain "$CONDA_PREFIX/share/v5-toolchain/toolchain.cmake"
+          - cmake -S tests/pros -B build -G Ninja --toolchain "$CONDA_PREFIX/share/v5-toolchain/v5-gcc.cmake"
           - cmake --build build --target v5-bin-robot
           - test -s build/programs/robot.bin
           - arm-none-eabi-nm build/programs/robot.elf | grep ' T v5gdb_install_stdio$'
