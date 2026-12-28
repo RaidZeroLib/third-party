@@ -6,7 +6,7 @@ recipe:
   version: ${{ kernel_version }}
 
 build:
-  number: 4
+  number: 5
   noarch: generic
 
 outputs:
@@ -54,7 +54,7 @@ outputs:
           recipe:
             - tests/
         script:
-          - export XDG_CACHE_HOME="$PWD/cache"
+          - export XDG_CACHE_HOME="$PWD/PROS cache"
 
           # Build a robot through the generic v5::platform target.
           - cmake -S tests/platform -B tests/platform/build -G Ninja --toolchain "$CONDA_PREFIX/share/v5-toolchain/v5-gcc.cmake"
@@ -62,7 +62,7 @@ outputs:
           - grep -q "Hello from v5::platform" tests/platform/build/programs/robot.bin
 
           # pros-config.cmake must download the kernel version this package is named after.
-          - test -d cache/v5/pros/kernel@${{ kernel_version }}
+          - test -d "$XDG_CACHE_HOME/v5/pros/kernel@${{ kernel_version }}"
 
           # Check the kernel and LVGL sources against the actual debug info.
           - |
@@ -76,7 +76,7 @@ outputs:
 
           # Raw serial must be linked in, and it finds the kernel's task by name.
           - arm-none-eabi-nm -C tests/platform/build/programs/robot.elf | grep 'use_raw_serial()'
-          - grep -q "Serial Daemon (PROS)" cache/v5/pros/kernel@*/firmware/libpros.a
+          - grep -q "Serial Daemon (PROS)" "$XDG_CACHE_HOME/v5/pros/kernel@${{ kernel_version }}/firmware/libpros.a"
 
           # Check that LVGL overrides the weak PROS display stub.
           - arm-none-eabi-nm tests/platform/build/programs/robot.elf | grep ' T display_initialize$'
