@@ -1,0 +1,39 @@
+context:
+  version: 1.17.0
+
+# conda-forge's Windows GoogleTest binaries use the MSVC C++ ABI.
+package:
+  name: gtest-mingw
+  version: ${{ version }}
+
+source:
+  url: https://github.com/google/googletest/archive/refs/tags/v${{ version }}.tar.gz
+  sha256: 65fab701d9829d38cb77c14acdc431d2108bfdbf8979e40eb8ae567edf10b27c
+
+build:
+  number: 0
+  skip: target_platform != "win-64"
+  script:
+    - cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_GMOCK=OFF -DCMAKE_INSTALL_PREFIX="%PREFIX%"
+    - cmake --build build
+    - cmake --install build
+
+requirements:
+  build:
+    - cmake
+    - ninja
+    - gxx_win-64 15.*
+  run_constraints:
+    - gtest <0
+
+tests:
+  - package_contents:
+      files:
+        - lib/cmake/GTest/GTestConfig.cmake
+        - lib/libgtest_main.a
+
+about:
+  homepage: https://github.com/google/googletest
+  license: BSD-3-Clause
+  license_file: LICENSE
+  summary: GoogleTest for Windows projects built with MinGW GCC
