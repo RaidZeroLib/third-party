@@ -1,6 +1,4 @@
-if(TARGET v5gdb::v5gdb)
-    return()
-endif()
+include_guard(DIRECTORY)
 
 include(CMakeFindDependencyMacro)
 find_dependency(pros)

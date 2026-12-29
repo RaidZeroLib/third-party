@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 4.0)
 project(test CXX)
 find_package(fmt 10.1.1 EXACT REQUIRED)
-add_executable(test main.cpp)
+add_executable(test src/main.cpp)
 target_link_libraries(test PRIVATE fmt::fmt-header-only)

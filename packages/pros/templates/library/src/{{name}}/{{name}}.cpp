@@ -1,8 +1,8 @@
 #include "{{name}}/{{name}}.hpp"
 #include "pros/rtos.hpp"
 
-namespace {{name}} {
+namespace {{identifier}} {
 
-double seconds() { return to_seconds(pros::millis()); }
+double seconds_in_minute() { return seconds_in_minute(pros::millis()); }
 
-}  // namespace {{name}}
+}  // namespace {{identifier}}
