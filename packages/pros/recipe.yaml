@@ -1,12 +1,15 @@
 context:
   kernel_version: "4.2.3"
+  lvgl_version: "9.2.0"
+  # PROS liblvgl has no 9.2.0 tag. This commit on update/9.2.0 matches the released liblvgl.a.
+  lvgl_commit: 4b6f16e8baf592511ad7618547ade755858fc79b
 
 recipe:
   name: pros
   version: ${{ kernel_version }}
 
 build:
-  number: 5
+  number: 6
   noarch: generic
 
 outputs:
@@ -15,14 +18,15 @@ outputs:
     source:
       - url: https://github.com/purduesigbots/pros/archive/refs/tags/${{ kernel_version }}.tar.gz
         sha256: aa5e213a12d0df0abaa362f389aa164ae74c37fba11c5c5fecdaa805e5900ade
-      # LVGL 9.2.0 has no release tag. This commit on update/9.2.0 matches the released liblvgl.a.
-      - url: https://github.com/purduesigbots/liblvgl/archive/4b6f16e8baf592511ad7618547ade755858fc79b.tar.gz
+      - url: https://github.com/purduesigbots/liblvgl/archive/${{ lvgl_commit }}.tar.gz
         sha256: 5e4aa7ad6223c7299f362011277935b72cfe46e35871551455f8209b3ab69fdb
         target_directory: liblvgl
-      - url: https://raw.githubusercontent.com/lvgl/lvgl/v9.2.0/LICENCE.txt
+      - url: https://raw.githubusercontent.com/lvgl/lvgl/v${{ lvgl_version }}/LICENCE.txt
         sha256: 6a916130a36e83a79bb0dca6c6a7bfe60a67af7d118605e2b7b23bd5ad5c4eb0
         target_directory: liblvgl
     about:
+      repository: https://github.com/purduesigbots/pros
+      summary: CMake integration for the PROS kernel and LVGL on VEX V5
       license: MIT AND MPL-2.0
       license_file:
         - LICENSE
@@ -32,10 +36,12 @@ outputs:
       script:
         - mkdir -p "$PREFIX/share/pros"
         - cp "$RECIPE_DIR/cmake/pros-config.cmake" "$RECIPE_DIR/src/raw_serial.cpp" "$PREFIX/share/pros/"
-        - v5-cmake install-share v5-templates "$RECIPE_DIR/templates"
 
         - mkdir -p "$PREFIX/share/v5-platform"
         - cp "$RECIPE_DIR/cmake/v5-platform-config.cmake" "$PREFIX/share/v5-platform/"
+
+        - v5-cmake install-share v5-docs "$RECIPE_DIR/README.md"
+        - v5-cmake install-share v5-templates "$RECIPE_DIR/templates"
 
         # The destinations match the source paths recorded in libpros.a and liblvgl.a.
         - v5-cmake install-share v5-sources src --destination home/runner/work/1/s/src
@@ -46,63 +52,28 @@ outputs:
         - v5-cmake
       run:
         - v5-cmake
-        - v5-gcc
         - v5-platform-mutex ==1.0 pros_*
 
     tests:
       - files:
           recipe:
             - tests/
-        script:
-          - export XDG_CACHE_HOME="$PWD/PROS cache"
-
-          # Build a robot through the generic v5::platform target.
-          - cmake -S tests/platform -B tests/platform/build -G Ninja --toolchain "$CONDA_PREFIX/share/v5-toolchain/v5-gcc.cmake"
-          - cmake --build tests/platform/build --target v5-bin-robot
-          - grep -q "Hello from v5::platform" tests/platform/build/programs/robot.bin
-
-          # pros-config.cmake must download the kernel version this package is named after.
-          - test -d "$XDG_CACHE_HOME/v5/pros/kernel@${{ kernel_version }}"
-
-          # Check the kernel and LVGL sources against the actual debug info.
-          - |
-            arm-none-eabi-gdb -batch tests/platform/build/programs/robot.elf \
-              --directory="$CONDA_PREFIX/share/v5-sources/pros" \
-              -ex "list prvIdleTask" | grep 'portTASK_FUNCTION'
-          - |
-            arm-none-eabi-gdb -batch tests/platform/build/programs/robot.elf \
-              --directory="$CONDA_PREFIX/share/v5-sources/pros" \
-              -ex "list display_initialize" | grep 'void display_initialize'
-
-          # Raw serial must be linked in, and it finds the kernel's task by name.
-          - arm-none-eabi-nm -C tests/platform/build/programs/robot.elf | grep 'use_raw_serial()'
-          - grep -q "Serial Daemon (PROS)" "$XDG_CACHE_HOME/v5/pros/kernel@${{ kernel_version }}/firmware/libpros.a"
-
-          # Check that LVGL overrides the weak PROS display stub.
-          - arm-none-eabi-nm tests/platform/build/programs/robot.elf | grep ' T display_initialize$'
-
-          - |
-            arm-none-eabi-nm --radix=d tests/platform/build/programs/robot.elf |
-              awk '$3 ~ /^display_buffer_[12]$/ && $1 % 4 == 0 { aligned++ } END { exit aligned != 2 }'
-
-          # Verify 8 KiB alignment in the linked ELF in case the upstream script changes.
-          - |
-            arm-none-eabi-size -A tests/platform/build/programs/robot.elf |
-              awk '$1 ~ /^\.(rodata|data|bss)$/ && $3 % 8192 == 0 { aligned++ } END { exit aligned != 3 }'
-
-          # Build a portable library with libm and embedded assets.
-          - cmake -S tests/library -B tests/library/build -G Ninja --toolchain "$CONDA_PREFIX/share/v5-toolchain/v5-gcc.cmake"
-          - cmake --build tests/library/build --target v5-bin-example
-          - grep -q "Embedded greeting" tests/library/build/programs/example.bin
+        requirements:
+          run:
+            - v5-gcc
+            - v5-templates
+            - pytest
+        script: pytest -v tests/test_pros.py
 
   - package:
       name: v5-platform-mutex
       version: "1.0"
     build:
-      number: 0
-      string: pros_0
+      number: 1
+      string: pros_${{ build_number }}
+    about:
+      summary: Select PROS as the V5 platform
 
 about:
   homepage: https://github.com/RaidZeroLib/third-party
-  summary: Build PROS projects for VEX V5 with CMake
   license: MIT

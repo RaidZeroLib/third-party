@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 4.0)
+project(test CXX)
+find_package(GTest CONFIG REQUIRED)
+add_executable(test src/main.cpp)
+target_link_libraries(test PRIVATE GTest::gtest_main)

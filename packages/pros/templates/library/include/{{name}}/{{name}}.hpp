@@ -1,10 +1,12 @@
 #pragma once
 
-namespace {{name}} {
+#include <cmath>
 
-constexpr double to_seconds(unsigned milliseconds) { return milliseconds / 1000.0; }
+namespace {{identifier}} {
 
-// Seconds since the program started
-double seconds();
+inline double seconds_in_minute(unsigned milliseconds) { return std::fmod(milliseconds / 1000.0, 60.0); }
 
-}  // namespace {{name}}
+// Seconds into the current minute of program uptime.
+double seconds_in_minute();
+
+}  // namespace {{identifier}}

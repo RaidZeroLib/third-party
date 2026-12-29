@@ -1,13 +1,16 @@
-// Makes the user serial port carry exactly the bytes a program reads and writes.
-//
-// PROS prints a banner, wraps output in COBS frames and acts on input starting with "pR". These corrupt other protocols.
-// Call pros::c::serctl(SERCTL_ENABLE_COBS, nullptr) in initialize() to restore the frames.
+/**
+ * Provides raw serial communication over the V5 user port.
+ *
+ * Disables COBS framing and replaces the PROS serial daemon to prevent its startup banner and "pR" commands from
+ * interfering with user protocols.
+ *
+ * Call pros::c::serctl(SERCTL_ENABLE_COBS, nullptr) in initialize() to restore output framing.
+ */
 
 #include <cstdint>
 
 #include "pros/apix.h"
 
-// The kernel exports these but doesn't declare them in its headers.
 extern "C" {
 std::int32_t vexSerialReadChar(std::uint32_t channel);
 bool inp_buffer_post(std::uint8_t byte);
@@ -17,7 +20,6 @@ namespace {
 
 constexpr std::uint32_t USER_CHANNEL = 1;
 
-// Replaces the kernel's serial daemon, without its banner and commands.
 void read_serial(void*) {
     while (true) {
         const std::int32_t byte = vexSerialReadChar(USER_CHANNEL);
@@ -29,7 +31,7 @@ void read_serial(void*) {
     }
 }
 
-// The kernel creates its daemon at priority 102. The scheduler starts later, so the daemon hasn't run yet.
+// Runs after PROS initializes at priority 102, before the scheduler starts.
 [[gnu::constructor(103)]] void use_raw_serial() {
     pros::c::serctl(SERCTL_DISABLE_COBS, nullptr);
     if (pros::task_t daemon = pros::c::task_get_by_name("Serial Daemon (PROS)")) {

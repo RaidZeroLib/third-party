@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
-TEST({{name}}, converts_fractional_seconds) {
-    EXPECT_DOUBLE_EQ({{name}}::to_seconds(1250), 1.25);
+TEST({{identifier}}, wraps_at_one_minute) {
+    EXPECT_DOUBLE_EQ({{identifier}}::seconds_in_minute(60000), 0.0);
+    EXPECT_DOUBLE_EQ({{identifier}}::seconds_in_minute(61250), 1.25);
 }

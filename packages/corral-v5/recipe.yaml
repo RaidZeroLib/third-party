@@ -1,5 +1,4 @@
 context:
-  # corral has no releases; this is the version its CMakeLists.txt declares at the commit
   version: "0.20251214"
   commit: e9ece78359266efa79fb83a4947cf648f4779fb8
 
@@ -14,11 +13,12 @@ source:
     - v5-thread-local.patch
 
 build:
-  number: 1
+  number: 2
   noarch: generic
   script:
     - cmake -S . -B build -G Ninja -DCMAKE_INSTALL_PREFIX="$PREFIX" -DSKIP_TESTS=ON
     - cmake --install build
+    - v5-cmake install-share v5-docs "$RECIPE_DIR/README.md"
 
 requirements:
   build:
@@ -26,20 +26,12 @@ requirements:
     - ${{ compiler('cxx') }}
     - cmake
     - ninja
-  ignore_run_exports:
-    from_package:
-      - ${{ compiler('c') }}
-      - ${{ compiler('cxx') }}
+    - v5-cmake
 
 tests:
-  - package_contents:
-      include:
-        - corral/corral.h
-      files:
-        - share/cmake/corral/corralConfig.cmake
   - files:
       recipe:
-        - tests/
+        - tests/host/
     requirements:
       run:
         - ${{ compiler('cxx') }}
@@ -51,10 +43,11 @@ tests:
       - ./build/test
   - files:
       recipe:
-        - tests/
+        - tests/v5/
     requirements:
       run:
         - pros
+        - v5-gcc
     script:
       - cmake -S tests/v5 -B build -G Ninja --toolchain "$CONDA_PREFIX/share/v5-toolchain/v5-gcc.cmake"
       - cmake --build build
@@ -62,8 +55,5 @@ tests:
 about:
   repository: https://github.com/hudson-trading/corral
   summary: Lightweight structured concurrency for C++20
-  description: |
-    Host builds use upstream thread-local storage. On V5, run corral from a single OS task.
-    Built from commit ${{ commit }}.
   license: MIT
   license_file: COPYING
