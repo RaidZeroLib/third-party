@@ -10,7 +10,7 @@ endif()
 set(PROS_KERNEL_VERSION 4.2.3)
 set(PROS_LVGL_VERSION 9.2.0)
 
-if(DEFINED ENV{XDG_CACHE_HOME} AND NOT "$ENV{XDG_CACHE_HOME}" STREQUAL "")
+if(NOT "$ENV{XDG_CACHE_HOME}" STREQUAL "")
     set(_cache "$ENV{XDG_CACHE_HOME}/v5")
 elseif(CMAKE_HOST_WIN32)
     set(_cache "$ENV{LOCALAPPDATA}/v5")
@@ -20,11 +20,9 @@ else()
     set(_cache "$ENV{HOME}/.cache/v5")
 endif()
 
-# PROS templates contain VEX's SDK or have no license, so they are downloaded instead of packaged.
-# Files are made read-only because editors open them when navigating into PROS headers.
 function(_pros_fetch name url sha256 out_dir)
     set(dir "${_cache}/pros/${name}")
-    file(LOCK "${dir}.lock")
+    file(LOCK "${dir}.lock" GUARD FUNCTION)
     if(NOT EXISTS "${dir}")
         message(STATUS "Downloading PROS ${name}")
         file(DOWNLOAD "${url}" "${dir}.zip" EXPECTED_HASH SHA256=${sha256})
@@ -35,7 +33,6 @@ function(_pros_fetch name url sha256 out_dir)
         file(RENAME "${dir}.tmp" "${dir}")
         file(REMOVE "${dir}.zip")
     endif()
-    file(LOCK "${dir}.lock" RELEASE)
     set(${out_dir} "${dir}" PARENT_SCOPE)
 endfunction()
 
@@ -54,12 +51,11 @@ target_compile_definitions(pros::kernel INTERFACE
     _POSIX_THREADS _UNIX98_THREAD_MUTEX_ATTRIBUTES _POSIX_TIMERS _POSIX_MONOTONIC_CLOCK
     _PROS_INCLUDE_LIBLVGL_LLEMU_H _PROS_INCLUDE_LIBLVGL_LLEMU_HPP)
 
-# Compile this into each program. Nothing calls it, so the linker would drop it from a library.
+# Compile directly so the linker keeps the raw serial constructor.
 target_sources(pros::kernel INTERFACE
     "$<$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>:${CMAKE_CURRENT_LIST_DIR}/raw_serial.cpp>")
 
-# Keep the boot code first, then archives, then project objects. Align the data sections
-# so small changes to one section don't shift every address that follows it.
+# Keep library addresses stable to minimize upload patches.
 set(_layout "${CMAKE_CURRENT_BINARY_DIR}/pros.ld")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_firmware}/v5-common.ld")
 file(READ "${_firmware}/v5-common.ld" _script)
@@ -70,8 +66,8 @@ endforeach()
 foreach(_section IN ITEMS .rodata .data ".bss (NOLOAD)")
     string(REPLACE "${_section} : {" "${_section} : ALIGN(8192) {" _script "${_script}")
 endforeach()
-# LVGL 9.2 gives its display buffers byte alignment. Place them first in the
-# aligned BSS so LVGL can access them as 32-bit pixels.
+
+# LVGL accesses its byte-aligned display buffers as 32-bit pixels.
 string(REPLACE "__bss_start = .;" "__bss_start = .;
    *liblvgl.a:*(.bss.display_buffer_1)
    . = ALIGN(4);
@@ -79,17 +75,18 @@ string(REPLACE "__bss_start = .;" "__bss_start = .;
 file(CONFIGURE OUTPUT "${_layout}" CONTENT "${_script}" @ONLY)
 set_property(TARGET pros::kernel APPEND PROPERTY INTERFACE_LINK_DEPENDS "${_firmware}/v5.ld" "${_layout}")
 
-# PROS links its own libc and libm, so only libgcc and libstdc++ come from the toolchain
 target_link_options(pros::kernel INTERFACE
     -nostdlib
     "LINKER:-T,${_firmware}/v5.ld,-T,${_layout}"
     "LINKER:--gc-sections,--no-warn-rwx-segments,--sort-section=alignment,--sort-common")
-# Preserve the PROS link order because it determines which weak definition the linker selects.
-# Set this group as the standard libraries so CMake places it at the end of each link line.
-# This lets the linker resolve references to libc and libm from all preceding libraries.
-# PROS declares weak LCD references. Load LVGL's definitions before section garbage collection.
-set(_libraries "-Wl,--start-group \"${_firmware}/libc.a\" \
--Wl,--whole-archive \"${PROS_LVGL_DIR}/firmware/liblvgl.a\" -Wl,--no-whole-archive \
-\"${_firmware}/libm.a\" \"${_firmware}/libpros.a\" -lgcc -lstdc++ -Wl,--end-group")
+
+# Link PROS last to resolve libc and libm references from user libraries.
+# Force LVGL's display implementation to override the weak PROS stub.
+string(JOIN " " _libraries
+    -Wl,--start-group
+    "\"${_firmware}/libc.a\""
+    -Wl,--whole-archive "\"${PROS_LVGL_DIR}/firmware/liblvgl.a\"" -Wl,--no-whole-archive
+    "\"${_firmware}/libm.a\"" "\"${_firmware}/libpros.a\""
+    -lgcc -lstdc++ -Wl,--end-group)
 set(CMAKE_C_STANDARD_LIBRARIES "${_libraries}")
 set(CMAKE_CXX_STANDARD_LIBRARIES "${_libraries}")
